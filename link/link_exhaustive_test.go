@@ -174,8 +174,9 @@ func TestAdd_SingleValue(t *testing.T) {
 func TestAdd_ManyValues(t *testing.T) {
 	n := 1000
 	head := New(0)
+	last := head
 	for i := 1; i < n; i++ {
-		head.Add(i)
+		last = last.Add(i)
 	}
 	count := 0
 	for cur := head; cur != nil; cur = cur.next {
@@ -361,8 +362,9 @@ func TestFind_BoolValues(t *testing.T) {
 func TestFind_OnLongList(t *testing.T) {
 	n := 10000
 	head := New(0)
+	last := head
 	for i := 1; i < n; i++ {
-		head.Add(i)
+		last = last.Add(i)
 	}
 	for i := 0; i < n; i++ {
 		if node := head.Find(i); node == nil || node.val != i {
@@ -404,8 +406,9 @@ func TestString_Float64List(t *testing.T) {
 func TestString_LargeList(t *testing.T) {
 	n := 100
 	head := New(0)
+	last := head
 	for i := 1; i < n; i++ {
-		head.Add(i)
+		last = last.Add(i)
 	}
 	s := head.String()
 	if s == "" {
@@ -531,8 +534,9 @@ func TestFindInLargeList(t *testing.T) {
 func TestLargeListString(t *testing.T) {
 	n := 2000
 	head := New(0)
+	last := head
 	for i := 1; i < n; i++ {
-		head.Add(i)
+		last = last.Add(i)
 	}
 	s := head.String()
 	if s == "" {
@@ -594,10 +598,11 @@ func TestRandomSequence(t *testing.T) {
 	n := 500
 	head := New(rng.Intn(10000))
 	vals := []int{head.val}
+	last := head
 
 	for i := 1; i < n; i++ {
 		v := rng.Intn(10000)
-		head.Add(v)
+		last = last.Add(v)
 		vals = append(vals, v)
 	}
 
@@ -633,16 +638,18 @@ func TestExample_RunsWithoutPanic(t *testing.T) {
 func BenchmarkAdd(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		head := New(0)
+		last := head
 		for j := 1; j < 1000; j++ {
-			head.Add(j)
+			last = last.Add(j)
 		}
 	}
 }
 
 func BenchmarkFind(b *testing.B) {
 	head := New(0)
+	last := head
 	for i := 1; i < 1000; i++ {
-		head.Add(i)
+		last = last.Add(i)
 	}
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
@@ -652,11 +659,12 @@ func BenchmarkFind(b *testing.B) {
 
 func BenchmarkString(b *testing.B) {
 	head := New(0)
+	last := head
 	for i := 1; i < 500; i++ {
-		head.Add(i)
+		last = last.Add(i)
 	}
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		head.String()
+		_ = head.String()
 	}
 }

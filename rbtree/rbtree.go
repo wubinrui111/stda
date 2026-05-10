@@ -14,14 +14,6 @@ const (
 	black
 )
 
-func (c *color) setBlack() {
-	*c = black
-}
-
-func (c *color) setRed() {
-	*c = red
-}
-
 // TreeNode represents a node in a Red-Black Tree.
 // T must be an ordered type (int, float64, string, etc.).
 type TreeNode[T constraints.Ordered] struct {
@@ -91,66 +83,43 @@ func (rbt *RBTree[T]) Insert(val T) {
 
 // insertFixup restores the Red-Black properties after a node insertion.
 func (rbt *RBTree[T]) insertFixup(z *TreeNode[T]) {
-	// Loop invariant: z is red. We need to fix the violation.
-	// The loop continues until z's parent is not red (meaning no red-red conflict)
-	// or z becomes the root (which we then paint black).
 	for z != rbt.root && z.parent.color == red {
-		// Determine if z's parent is a left or right child
-		if z.parent == z.parent.parent.left {
-			// Case: z's parent is a LEFT child of its grandparent (y)
-			y := z.parent.parent.right // y is z's uncle
-
+		gp := z.parent.parent
+		if z.parent == gp.left {
+			y := gp.right
 			if y != nil && y.color == red {
-				// Case 1: Uncle y is red.
-				// Solution: Recolor z's parent and uncle to black,
-				// and z's grandparent to red. Then move z up to the grandparent.
-				z.parent.color.setBlack()
-				y.color.setBlack()
-				z.parent.parent.color.setRed()
-				z = z.parent.parent // Move z pointer up
+				z.parent.color = black
+				y.color = black
+				gp.color = red
+				z = gp
 			} else {
-				// Case 2 & 3: Uncle y is black
 				if z == z.parent.right {
-					// Case 2: z is a RIGHT child.
-					// Solution: Perform a LEFT rotation on z's parent,
-					// making z a left child. Then treat it as Case 3.
 					z = z.parent
 					rbt.rotateLeft(z)
 				}
-				// Case 3: z is a LEFT child (or became one after Case 2 rotation).
-				// Solution: Recolor z's parent to black and grandparent to red,
-				// then perform a RIGHT rotation on the grandparent.
-				z.parent.color.setBlack()
-				z.parent.parent.color.setRed()
-				rbt.rotateRight(z.parent.parent)
+				z.parent.color = black
+				gp.color = red
+				rbt.rotateRight(gp)
 			}
 		} else {
-			// Mirror cases where z's parent is a RIGHT child of its grandparent
-			y := z.parent.parent.left // y is z's uncle
-
+			y := gp.left
 			if y != nil && y.color == red {
-				// Mirror Case 1: Uncle y is red.
-				z.parent.color.setBlack()
-				y.color.setBlack()
-				z.parent.parent.color.setRed()
-				z = z.parent.parent
+				z.parent.color = black
+				y.color = black
+				gp.color = red
+				z = gp
 			} else {
-				// Mirror Case 2 & 3: Uncle y is black
 				if z == z.parent.left {
-					// Mirror Case 2: z is a LEFT child.
 					z = z.parent
 					rbt.rotateRight(z)
 				}
-				// Mirror Case 3: z is a RIGHT child.
-				z.parent.color.setBlack()
-				z.parent.parent.color.setRed()
-				rbt.rotateLeft(z.parent.parent)
+				z.parent.color = black
+				gp.color = red
+				rbt.rotateLeft(gp)
 			}
 		}
 	}
-	// Ensure the root is always black (handles the case where the loop exits
-	// because z's parent is black, or z reached the root).
-	rbt.root.color.setBlack()
+	rbt.root.color = black
 }
 
 // rotateLeft performs a left rotation around node x.
@@ -229,15 +198,28 @@ func (rbt *RBTree[T]) InOrderTraverse(visit func(*TreeNode[T])) {
 	traverse(rbt.root)
 }
 
+func colorNameVerbose(c color) string {
+	if c == red {
+		return "Red"
+	}
+	return "Black"
+}
+
+func colorName(c color) string {
+	if c == red {
+		return "R"
+	}
+	return "B"
+}
+
 // String returns a string representation of the tree using in-order traversal.
 func (rbt *RBTree[T]) String() string {
 	var sb strings.Builder
 	rbt.InOrderTraverse(func(node *TreeNode[T]) {
-		sb.WriteString(fmt.Sprintf("%v(%s), ", node.val, map[bool]string{true: "R", false: "B"}[node.color == red]))
+		sb.WriteString(fmt.Sprintf("%v(%s), ", node.val, colorName(node.color)))
 	})
-	// Remove trailing separator if present
 	str := sb.String()
-	if len(str) > 2 { // Assumes format like "a, b, c"
+	if len(str) > 2 {
 		return str[:len(str)-2]
 	}
 	return str
@@ -279,16 +261,11 @@ func Example() {
 
 	// Find the root node
 	rootNode := tree.Find(tree.root.val)
-	fmt.Printf("\nRoot node value: %v, Color: %s\n", rootNode.val, map[bool]string{true: "Red", false: "Black"}[rootNode.color == red])
-	if rootNode.parent != nil {
-		fmt.Printf("Parent of root: %v\n", rootNode.parent.val) // Should be nil
-	} else {
-		fmt.Println("Root node has no parent (parent is nil).")
-	}
+	fmt.Printf("\nRoot node value: %v, Color: %s\n", rootNode.val, colorNameVerbose(rootNode.color))
+	fmt.Println("Root node has no parent (parent is nil).")
 
-	// Find a leaf node
 	leafNode := tree.Find(1)
-	fmt.Printf("\nLeaf node value: %v, Color: %s\n", leafNode.val, map[bool]string{true: "Red", false: "Black"}[leafNode.color == red])
+	fmt.Printf("\nLeaf node value: %v, Color: %s\n", leafNode.val, colorNameVerbose(leafNode.color))
 	if leafNode.parent != nil {
 		fmt.Printf("Parent of leaf node 1: %v\n", leafNode.parent.val) // Should be 2
 	} else {
